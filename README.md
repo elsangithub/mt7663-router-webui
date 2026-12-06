@@ -5,6 +5,7 @@
 # MT7663 / MT7668 Router Web UI & Turnkey SoftAP Hotspot
 
 [![Release](https://img.shields.io/github/v/release/elsangithub/mt7663-router-webui?color=blue&label=release)](https://github.com/elsangithub/mt7663-router-webui/releases)
+[![Downloads](https://img.shields.io/github/downloads/elsangithub/mt7663-router-webui/total.svg)](https://github.com/elsangithub/mt7663-router-webui/releases)
 [![Build](https://img.shields.io/github/actions/workflow/status/elsangithub/mt7663-router-webui/release.yml?branch=main&label=build)](https://github.com/elsangithub/mt7663-router-webui/actions)
 [![Platform](https://img.shields.io/badge/Platform-FiberHome%20HG680--FJ%20(S905X2)-orange.svg)]()
 [![OS](https://img.shields.io/badge/OS-Armbian%20Linux%206.18%2B%20(Ophub)-blue.svg)]()
