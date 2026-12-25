@@ -1163,6 +1163,7 @@
     }
 
     let csrfToken = '';
+    let captureRunning = false;
 
     // Authentication Logic
     async function checkAuth() {
@@ -1816,7 +1817,8 @@
         const data = await res.json();
         const c = data.capture || {};
         const badge = document.getElementById('cap-status-badge');
-        if (c.running) {
+        captureRunning = !!c.running;
+        if (captureRunning) {
           badge.className = 'badge badge-success';
           badge.textContent = 'RUNNING';
         } else {
@@ -1911,8 +1913,9 @@
           tdAct.style.cssText = 'display: flex; gap: 0.35rem; flex-wrap: wrap;';
           const isRunning = !!s.is_active || s.status === 'running';
           const sid = String(s.session_id || '');
+          const downloadsBlocked = isRunning || captureRunning;
 
-          if (!isRunning) {
+          if (!downloadsBlocked) {
             const aTar = document.createElement('a');
             aTar.href = `/api/capture/archive/${encodeURIComponent(sid)}`;
             aTar.className = 'btn btn-primary btn-sm';

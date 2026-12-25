@@ -41,6 +41,18 @@ STAT_RECEIVED_RE = re.compile(r"(\d+)\s+packets?\s+received\s+by\s+filter", re.I
 STAT_DROPPED_RE = re.compile(r"(\d+)\s+packets?\s+dropped\s+by\s+kernel", re.IGNORECASE)
 
 
+def _resolve_tcpdump_bin(preferred=TCPDUMP_BIN):
+    if preferred and os.path.isfile(preferred) and os.access(preferred, os.X_OK):
+        return preferred
+    found = shutil.which("tcpdump")
+    if found:
+        return found
+    for candidate in ("/usr/bin/tcpdump", "/usr/sbin/tcpdump"):
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return preferred
+
+
 def _read_boot_id():
     try:
         return BOOT_ID_PATH.read_text(encoding="utf-8").strip()
@@ -333,8 +345,9 @@ class CaptureManager:
 
     def _build_tcpdump_cmd(self, output_prefix):
         # Strictly fixed argv list — no shell, no BPF filter, no user input.
+        tcpdump_bin = _resolve_tcpdump_bin(self.tcpdump_bin)
         return [
-            self.tcpdump_bin,
+            tcpdump_bin,
             "-i", self.iface,
             "-nn",
             "-s", "0",
@@ -498,8 +511,9 @@ class CaptureManager:
         if is_default_admin_pass:
             return False, 403, "Default admin password is still active. Change Web UI admin password before starting capture. (Password admin masih bawaan. Ganti password Web UI terlebih dahulu.)"
 
-        if not os.path.isfile(self.tcpdump_bin) or not os.access(self.tcpdump_bin, os.X_OK):
-            return False, 400, f"tcpdump not found at {self.tcpdump_bin}. Install tcpdump package first."
+        tcpdump_bin = _resolve_tcpdump_bin(self.tcpdump_bin)
+        if not os.path.isfile(tcpdump_bin) or not os.access(tcpdump_bin, os.X_OK):
+            return False, 400, f"tcpdump not found (checked {self.tcpdump_bin} and PATH). Install tcpdump package first."
 
         if not hotspot_running:
             return False, 400, "Hotspot is not running. Start the hotspot before capturing. (Hotspot belum aktif.)"
@@ -667,7 +681,8 @@ class CaptureManager:
             }
 
         iface_ok, iface_state = _iface_is_up(self.iface)
-        tcpdump_ok = os.path.isfile(self.tcpdump_bin) and os.access(self.tcpdump_bin, os.X_OK)
+        tcpdump_bin = _resolve_tcpdump_bin(self.tcpdump_bin)
+        tcpdump_ok = os.path.isfile(tcpdump_bin) and os.access(tcpdump_bin, os.X_OK)
 
         with self._lock:
             running = self._proc is not None and self._proc.poll() is None
@@ -740,8 +755,8 @@ class CaptureManager:
     def get_segment_file(self, session_id, segment_idx):
         session_dir = _resolve_session_dir(session_id, self.capture_dir)
         with self._lock:
-            if session_id == self._active_session_id and self._proc is not None and self._proc.poll() is None:
-                raise RuntimeError("Cannot download while capture session is still running.")
+            if self._proc is not None and self._proc.poll() is None:
+                raise RuntimeError("Downloads are blocked while a capture session is running.")
         if not session_dir.exists():
             raise FileNotFoundError("Session not found.")
         try:
@@ -768,8 +783,8 @@ class CaptureManager:
         """Yield an uncompressed POSIX tar archive on-the-fly with zero temporary disk usage."""
         session_dir = _resolve_session_dir(session_id, self.capture_dir)
         with self._lock:
-            if session_id == self._active_session_id and self._proc is not None and self._proc.poll() is None:
-                raise RuntimeError("Cannot download archive while capture session is still running.")
+            if self._proc is not None and self._proc.poll() is None:
+                raise RuntimeError("Downloads are blocked while a capture session is running.")
         if not session_dir.exists():
             raise FileNotFoundError("Session not found.")
 

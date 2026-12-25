@@ -171,7 +171,13 @@ def is_default_admin_credentials():
 
 def is_default_hotspot_password():
     cfg = read_hostapd_config()
+    if str(cfg.get("security", "")).upper() == "OPEN":
+        return False
     return str(cfg.get("passphrase", "")) == "password123"
+
+def is_open_hotspot():
+    cfg = read_hostapd_config()
+    return str(cfg.get("security", "")).upper() == "OPEN"
 
 def _verify_same_origin():
     req_host = (request.headers.get("Host") or "").strip().lower()
@@ -1437,7 +1443,8 @@ def api_capture_status():
         response.status = 401
         return {"status": "error", "message": "Unauthorized. Please log in first."}
     hotspot_running = is_pid_running(HOSTAPD_PID)
-    clients = get_connected_clients()
+    dnsmasq_running = is_pid_running(DNSMASQ_PID)
+    clients = get_connected_clients() if (hotspot_running and dnsmasq_running) else []
     d_cfg = read_default_config()
     st = capture_mgr.get_status(
         client_count=len(clients),
@@ -1445,6 +1452,8 @@ def api_capture_status():
         is_default_admin_pass=is_default_admin_credentials(),
         is_default_hotspot_pass=is_default_hotspot_password(),
     )
+    if is_open_hotspot():
+        st["warnings"].append("Hotspot is OPEN (no password). Nearby devices may join and pollute the capture.")
     st["gateway_ip"] = d_cfg.get("gateway", "10.10.10.1")
     return {"status": "ok", "capture": st}
 
@@ -1456,7 +1465,8 @@ def api_capture_start():
     data = request.json or {}
     max_duration_minutes = data.get("max_duration_minutes")
     hotspot_running = is_pid_running(HOSTAPD_PID)
-    clients = get_connected_clients()
+    dnsmasq_running = is_pid_running(DNSMASQ_PID)
+    clients = get_connected_clients() if (hotspot_running and dnsmasq_running) else []
     ok, code, result = capture_mgr.start(
         hotspot_running=hotspot_running,
         is_default_admin_pass=is_default_admin_credentials(),
@@ -1467,6 +1477,10 @@ def api_capture_start():
     response.status = code
     if not ok:
         return {"status": "error", "message": result}
+    if is_open_hotspot():
+        result.setdefault("warnings", []).append(
+            "Hotspot is OPEN (no password). Nearby devices may join and pollute the capture."
+        )
     return {"status": "ok", **result}
 
 @app.route('/api/capture/stop', method=['POST'])
