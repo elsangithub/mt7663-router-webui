@@ -29,10 +29,14 @@ except ImportError as e:
     print(f"[ERROR] Failed importing bottle in {BASE_DIR}: {e}", file=sys.stderr)
     sys.exit(1)
 
+from urllib.parse import urlparse
+from capture import CaptureManager
+
 from wsgiref.simple_server import WSGIServer, make_server
 from socketserver import ThreadingMixIn
 
 app = Bottle()
+capture_mgr = CaptureManager()
 
 @app.post('/api/system/reboot')
 def api_system_reboot():
@@ -121,28 +125,88 @@ def get_auth_credentials():
                     password = line.split("=", 1)[1].strip().strip('"').strip("'")
     return user, password
 
-def is_authenticated():
+def _get_request_token():
     token = request.get_cookie("router_session")
     if not token:
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
             token = auth_header.split(" ", 1)[1].strip()
-    
+    return token
+
+def _get_session_entry(sessions, token):
+    raw = sessions.get(token)
+    if raw is None:
+        return None
+    if isinstance(raw, (int, float)):
+        return {"created": float(raw), "csrf": None}
+    if isinstance(raw, dict):
+        return {"created": float(raw.get("created", 0)), "csrf": raw.get("csrf")}
+    return None
+
+def get_current_session():
+    token = _get_request_token()
     if not token:
-        return False
-    
+        return None, None
     sessions = load_sessions()
-    if token not in sessions:
-        return False
-    
-    # Check expiry
-    created = sessions[token]
-    if time.time() - created > SESSION_EXPIRY_SEC:
+    entry = _get_session_entry(sessions, token)
+    if not entry:
+        return None, None
+    if time.time() - entry["created"] > SESSION_EXPIRY_SEC:
         del sessions[token]
         save_sessions(sessions)
-        return False
-    
+        return None, None
+    if not entry.get("csrf"):
+        entry["csrf"] = secrets.token_hex(24)
+        sessions[token] = entry
+        save_sessions(sessions)
+    return token, entry
+
+def is_authenticated():
+    token, _ = get_current_session()
+    return token is not None
+
+def is_default_admin_credentials():
+    user, password = get_auth_credentials()
+    return (user == "admin" and password == "admin")
+
+def is_default_hotspot_password():
+    cfg = read_hostapd_config()
+    return str(cfg.get("passphrase", "")) == "password123"
+
+def _verify_same_origin():
+    req_host = (request.headers.get("Host") or "").strip().lower()
+    origin = (request.headers.get("Origin") or "").strip()
+    if origin:
+        parsed = urlparse(origin)
+        if parsed.netloc.lower() != req_host:
+            return False
+        return True
+    referer = (request.headers.get("Referer") or "").strip()
+    if referer:
+        parsed = urlparse(referer)
+        if parsed.netloc.lower() != req_host:
+            return False
+        return True
     return True
+
+def _verify_capture_mutation():
+    _, entry = get_current_session()
+    if not entry:
+        response.status = 401
+        return False, {"status": "error", "message": "Unauthorized. Please log in first."}
+    if not _verify_same_origin():
+        response.status = 403
+        return False, {"status": "error", "message": "Cross-origin request rejected."}
+    csrf_hdr = (request.headers.get("X-CSRF-Token") or "").strip()
+    expected = str(entry.get("csrf") or "")
+    if not expected or not csrf_hdr or not secrets.compare_digest(csrf_hdr, expected):
+        response.status = 403
+        return False, {"status": "error", "message": "Invalid or missing CSRF token."}
+    return True, None
+
+_LOGIN_FAILS = {}
+LOGIN_MAX_FAILS = 5
+LOGIN_LOCKOUT_SEC = 60
 
 # ----------------- Metrics & Config Readers -----------------
 
@@ -645,26 +709,48 @@ def get_wifi_client_status():
 
 @app.hook('after_request')
 def enable_cors():
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
+    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-CSRF-Token'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['Referrer-Policy'] = 'same-origin'
 
 # Auth Endpoints
 @app.route('/api/auth/login', method=['POST'])
 def api_auth_login():
+    client_ip = (request.environ.get("REMOTE_ADDR") or "unknown").strip()
+    now = time.time()
+    rec = _LOGIN_FAILS.get(client_ip)
+    if rec and rec.get("locked_until", 0) > now:
+        wait_s = int(rec["locked_until"] - now)
+        response.status = 429
+        return {"status": "error", "message": f"Too many failed attempts. Try again in {wait_s}s."}
+
     data = request.json or {}
     user_input = str(data.get("username", "")).strip()
     pass_input = str(data.get("password", "")).strip()
     
     stored_user, stored_pass = get_auth_credentials()
-    if user_input == stored_user and pass_input == stored_pass:
+    if secrets.compare_digest(user_input, stored_user) and secrets.compare_digest(pass_input, stored_pass):
+        _LOGIN_FAILS.pop(client_ip, None)
         token = secrets.token_hex(24)
+        csrf_token = secrets.token_hex(24)
         sessions = load_sessions()
-        sessions[token] = time.time()
+        sessions[token] = {"created": now, "csrf": csrf_token}
         save_sessions(sessions)
-        response.set_cookie("router_session", token, path="/", max_age=SESSION_EXPIRY_SEC, httponly=False)
-        return {"status": "ok", "token": token, "username": stored_user}
+        response.set_cookie(
+            "router_session",
+            token,
+            path="/",
+            max_age=SESSION_EXPIRY_SEC,
+            httponly=True,
+            samesite="Strict",
+        )
+        return {"status": "ok", "token": token, "csrf_token": csrf_token, "username": stored_user}
     else:
+        fails = (rec.get("count", 0) if rec else 0) + 1
+        locked_until = (now + LOGIN_LOCKOUT_SEC) if fails >= LOGIN_MAX_FAILS else 0
+        _LOGIN_FAILS[client_ip] = {"count": 0 if locked_until else fails, "locked_until": locked_until}
         response.status = 401
         return {"status": "error", "message": "Invalid username or password (Username atau password salah)."}
 
@@ -681,9 +767,15 @@ def api_auth_logout():
 
 @app.route('/api/auth/check', method=['GET'])
 def api_auth_check():
-    auth_ok = is_authenticated()
+    token, entry = get_current_session()
+    auth_ok = token is not None
     user, _ = get_auth_credentials()
-    return {"status": "ok", "authenticated": auth_ok, "username": user if auth_ok else None}
+    return {
+        "status": "ok",
+        "authenticated": auth_ok,
+        "username": user if auth_ok else None,
+        "csrf_token": entry.get("csrf") if (auth_ok and entry) else None,
+    }
 
 @app.route('/api/auth/change_password', method=['POST'])
 def api_auth_change_password():
@@ -738,7 +830,7 @@ def get_wifi_chip_info():
                     dev_id = df.read().strip().lower()
                     if dev_id in ["0x7608", "0x6602"]:
                         return {"chip": "MT7668", "name": "MediaTek MT7668 (Dual-Band 2x2)", "module": "wlan_mt7668"}
-                    elif dev_id == "0x7663":
+                    elif dev_id in ["0x7603", "0x7663"]:
                         return {"chip": "MT7663", "name": "MediaTek MT7663 (Dual-Band 2x2)", "module": "wlan_mt7663_sdio"}
             except Exception:
                 pass
@@ -1336,6 +1428,145 @@ def api_dhcp_release():
     except Exception as e:
         response.status = 500
         return {"status": "error", "message": f"Failed releasing DHCP leases: {e}"}
+
+# ----------------- PCAP Capture API Endpoints -----------------
+
+@app.route('/api/capture/status', method=['GET'])
+def api_capture_status():
+    if not is_authenticated():
+        response.status = 401
+        return {"status": "error", "message": "Unauthorized. Please log in first."}
+    hotspot_running = is_pid_running(HOSTAPD_PID)
+    clients = get_connected_clients()
+    d_cfg = read_default_config()
+    st = capture_mgr.get_status(
+        client_count=len(clients),
+        hotspot_running=hotspot_running,
+        is_default_admin_pass=is_default_admin_credentials(),
+        is_default_hotspot_pass=is_default_hotspot_password(),
+    )
+    st["gateway_ip"] = d_cfg.get("gateway", "10.10.10.1")
+    return {"status": "ok", "capture": st}
+
+@app.route('/api/capture/start', method=['POST'])
+def api_capture_start():
+    ok_auth, err = _verify_capture_mutation()
+    if not ok_auth:
+        return err
+    data = request.json or {}
+    max_duration_minutes = data.get("max_duration_minutes")
+    hotspot_running = is_pid_running(HOSTAPD_PID)
+    clients = get_connected_clients()
+    ok, code, result = capture_mgr.start(
+        hotspot_running=hotspot_running,
+        is_default_admin_pass=is_default_admin_credentials(),
+        is_default_hotspot_pass=is_default_hotspot_password(),
+        client_count=len(clients),
+        max_duration_minutes=max_duration_minutes,
+    )
+    response.status = code
+    if not ok:
+        return {"status": "error", "message": result}
+    return {"status": "ok", **result}
+
+@app.route('/api/capture/stop', method=['POST'])
+def api_capture_stop():
+    ok_auth, err = _verify_capture_mutation()
+    if not ok_auth:
+        return err
+    ok, code, result = capture_mgr.stop(reason="manual")
+    response.status = code
+    if not ok:
+        return {"status": "error", "message": result}
+    return {"status": "ok", "metadata": result}
+
+@app.route('/api/capture/sessions', method=['GET'])
+def api_capture_sessions():
+    if not is_authenticated():
+        response.status = 401
+        return {"status": "error", "message": "Unauthorized. Please log in first."}
+    return {"status": "ok", "sessions": capture_mgr.list_sessions()}
+
+@app.route('/api/capture/download/<session_id>/<segment>', method=['GET'])
+def api_capture_download(session_id, segment):
+    if not is_authenticated():
+        response.status = 401
+        return {"status": "error", "message": "Unauthorized. Please log in first."}
+    try:
+        path, download_name, file_size = capture_mgr.get_segment_file(session_id, segment)
+    except ValueError as e:
+        response.status = 400
+        return {"status": "error", "message": str(e)}
+    except RuntimeError as e:
+        response.status = 409
+        return {"status": "error", "message": str(e)}
+    except FileNotFoundError as e:
+        response.status = 404
+        return {"status": "error", "message": str(e)}
+    response.content_type = "application/vnd.tcpdump.pcap"
+    response.set_header("Content-Disposition", f'attachment; filename="{download_name}"')
+    response.set_header("Cache-Control", "no-store")
+    response.set_header("Content-Length", str(file_size))
+    def _stream():
+        with open(path, "rb") as f:
+            while True:
+                chunk = f.read(65536)
+                if not chunk:
+                    break
+                yield chunk
+    return _stream()
+
+@app.route('/api/capture/archive/<session_id>', method=['GET'])
+def api_capture_archive(session_id):
+    if not is_authenticated():
+        response.status = 401
+        return {"status": "error", "message": "Unauthorized. Please log in first."}
+    try:
+        archive_name, gen = capture_mgr.stream_session_tar(session_id)
+    except ValueError as e:
+        response.status = 400
+        return {"status": "error", "message": str(e)}
+    except RuntimeError as e:
+        response.status = 409
+        return {"status": "error", "message": str(e)}
+    except FileNotFoundError as e:
+        response.status = 404
+        return {"status": "error", "message": str(e)}
+    response.content_type = "application/x-tar"
+    response.set_header("Content-Disposition", f'attachment; filename="{archive_name}"')
+    response.set_header("Cache-Control", "no-store")
+    return gen
+
+@app.route('/api/capture/metadata/<session_id>', method=['GET'])
+def api_capture_metadata(session_id):
+    if not is_authenticated():
+        response.status = 401
+        return {"status": "error", "message": "Unauthorized. Please log in first."}
+    try:
+        meta_path, download_name = capture_mgr.get_metadata_file(session_id)
+    except ValueError as e:
+        response.status = 400
+        return {"status": "error", "message": str(e)}
+    except FileNotFoundError as e:
+        response.status = 404
+        return {"status": "error", "message": str(e)}
+    response.content_type = "application/json; charset=utf-8"
+    response.set_header("Content-Disposition", f'attachment; filename="{download_name}"')
+    response.set_header("Cache-Control", "no-store")
+    return meta_path.read_bytes()
+
+@app.route('/api/capture/sessions/<session_id>', method=['DELETE'])
+def api_capture_delete(session_id):
+    ok_auth, err = _verify_capture_mutation()
+    if not ok_auth:
+        return err
+    try:
+        ok, code, msg = capture_mgr.delete_session(session_id)
+    except ValueError as e:
+        response.status = 400
+        return {"status": "error", "message": str(e)}
+    response.status = code
+    return {"status": "ok" if ok else "error", "message": msg}
 
 # ----------------- Static Frontend -----------------
 

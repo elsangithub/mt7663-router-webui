@@ -35,6 +35,10 @@ case "$1" in
         if [ -d /run/systemd/system ]; then
             systemctl daemon-reload 2>/dev/null || true
         fi
+        if [ "$1" = "purge" ]; then
+            rm -rf /var/lib/mt7663-webui/captures 2>/dev/null || true
+            rmdir /var/lib/mt7663-webui 2>/dev/null || true
+        fi
         echo "mt7663-router-webui removed cleanly. System returned to pure wlan0 state."
         ;;
 esac

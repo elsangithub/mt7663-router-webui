@@ -8,6 +8,10 @@ systemctl disable dnsmasq 2>/dev/null || true
 # Clean up stale hostapd configurations completely
 rm -f /etc/hostapd/hostapd.conf /etc/hostapd/hostapd.conf.bak /etc/hostapd/*.conf.old 2>/dev/null || true
 
+# Ensure PCAP capture directory exists with strict root-only permissions
+mkdir -p /var/lib/mt7663-webui/captures
+chmod 700 /var/lib/mt7663-webui/captures
+
 # Set proper permissions
 chmod 755 /usr/sbin/mt7663-hotspot 2>/dev/null || true
 chmod 755 /etc/NetworkManager/dispatcher.d/90-wlan0-routing.sh 2>/dev/null || true

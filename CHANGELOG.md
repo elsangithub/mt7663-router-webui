@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.7] - 2026-12-25
+
+### Added
+- **Clean PCAP Packet Capture Panel (`capture.py`, `server.py`, `static/index.html`, `debian/`)**:
+  - Added optional (default-OFF) unfiltered packet capture on hotspot interface `ap0` using `tcpdump` (`-i ap0 -nn -s 0 -B 16384 -U -C 64 -Z root`, fixed argv list without shell or user-supplied filter).
+  - Stored captures under `/var/lib/mt7663-webui/captures` (`0700 root:root`, files `0600`) on the active root filesystem with dynamic OS reserve `min(2 GiB, max(512 MiB, 10% total filesystem))` and 1-second watchdog (`disk_reserve` / optional `duration_limit`).
+  - Added atomic JSON session metadata (`fsync` + rename + `boot_id`/`interrupted` reconciliation), clean `SIGINT` shutdown with stderr packet stats, and streaming downloads both per segment (`.pcap`) and as an on-the-fly uncompressed `.tar` archive (zero extra disk usage).
+  - Added Web UI Capture tab with ON/OFF controls, optional max duration limit, storage/quota telemetry, client count & default hotspot password warnings, and XSS-safe `textContent` session table.
+  - Added `tcpdump` to `debian/control` `Depends`, created `/var/lib/mt7663-webui/captures` (`0700`) in `debian/postinst`, and removed captures exclusively on `purge` in `debian/postrm`.
+
+### Security
+- **Hardened Web UI Sessions & Capture API (`server.py`)**:
+  - Refuses to start PCAP capture while default admin credentials (`admin`/`admin`) are active (default hotspot password `password123` triggers a strong warning).
+  - Set `HttpOnly` and `SameSite=Strict` on `router_session` cookie, added per-session CSRF token (`X-CSRF-Token`) and same-origin `Origin`/`Referer` checks on mutating capture routes, narrowed CORS (removed wildcard `*`, added `DELETE` and `X-CSRF-Token`), and added login rate limiting (5 failures → 60s lockout).
+  - Enforced strict session ID regex, `realpath` containment, symlink rejection, and blocked downloads/deletes on running sessions.
+
+### Fixed
+- **Driver Coexistence & Tuning Alignment (`mt7663-driver v1.0.17` & `mt7668-driver v2.0.5`)**:
+  - Added SDIO device ID `0x7603` alongside `0x7663` in fallback MT7663 hardware detection (`mt7663-hotspot` and `server.py`), keeping MT7668 (`0x7608`, `0x6602`) intact.
+  - Clamped `AP_MTU` to a maximum of `1408` in `mt7663-hotspot` before `ip link set`, matching kernel-enforced `max_mtu = 1408` on both drivers.
+  - Removed `$AP_IF` from the `RPS`/`XPS` loop in `mt7663-hotspot` (leaving `eth0` only) so `mt7663-irq-tune.sh` and `mt7668-irq-tune.sh` retain `CPU1` isolation (`rps_cpus=8`, `rps_flow_cnt=0`, `xps_cpus` on `CPU2–3`).
+  - Removed duplicate `TCPMSS --clamp-mss-to-pmtu` addition and global `FORWARD` deletion from `mt7663-hotspot` (`start_hotspot` & `stop_hotspot`), deferring IPv4/IPv6 clamping to `mt7663-network-tune.service` and `mt7668-network-tune.service`.
+
+---
+
 ## [1.0.6] - 2026-11-07
 
 ### Added

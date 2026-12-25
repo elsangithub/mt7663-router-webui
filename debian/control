@@ -1,9 +1,9 @@
 Package: mt7663-router-webui
-Version: 1.0.6
+Version: 1.0.7
 Section: net
 Priority: optional
 Architecture: all
-Depends: mt7663-dkms | mt7668-dkms, hostapd, dnsmasq, python3, network-manager, iptables, wireless-tools, iw
+Depends: mt7663-dkms | mt7668-dkms, hostapd, dnsmasq, python3, network-manager, iptables, wireless-tools, iw, tcpdump
 Maintainer: Van der Decken <elsangithub@users.noreply.github.com>
 Description: Turnkey SoftAP Hotspot & WSGI Router Management Web UI
  Lightweight, zero-dependency WSGI management dashboard and SoftAP

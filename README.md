@@ -138,12 +138,12 @@ Before installing this package, ensure you have installed the matching DKMS driv
 Download the latest `.deb` release package and install it using `apt` so that all required runtime dependencies (`hostapd`, `dnsmasq`, `python3`, `iptables`, `wireless-tools`) are automatically resolved:
 
 ```bash
-# Download latest release package (v1.0.6)
-wget https://github.com/elsangithub/mt7663-router-webui/releases/download/v1.0.6/mt7663-router-webui_1.0.6_all.deb
+# Download latest release package (v1.0.7)
+wget https://github.com/elsangithub/mt7663-router-webui/releases/download/v1.0.7/mt7663-router-webui_1.0.7_all.deb
 
 # Install and automatically resolve dependencies
 sudo apt update
-sudo apt install ./mt7663-router-webui_1.0.6_all.deb
+sudo apt install ./mt7663-router-webui_1.0.7_all.deb
 ```
 
 ### 2. Activate Dual AP/STA Mode
@@ -208,6 +208,20 @@ sudo apt autoremove -y --purge
 # 3. Reboot to restore clean single-interface mode
 sudo reboot
 ```
+
+---
+
+## 🔍 Clean PCAP Packet Capture (`ap0`)
+
+Starting in `v1.0.7`, the **Capture** tab provides an optional (default-OFF) raw packet capture tool using `tcpdump` on hotspot interface `ap0` for offline audit:
+
+- **Unfiltered Capture:** Records all packets passing through `ap0` before NAT (`-i ap0 -nn -s 0 -B 16384 -U -C 64 -Z root`), split into ±64 MB segments.
+- **Dynamic Quota & Safety Reserve:** Stored in `/var/lib/mt7663-webui/captures` (`0700 root:root`) on the active root filesystem. Reserve formula: `min(2 GiB, max(512 MiB, 10% total filesystem))`. Old sessions are never deleted or overwritten automatically.
+- **Download Options:** Per-segment `.pcap` download or on-the-fly streaming `.tar` archive (zero temporary disk usage), plus `metadata.json`. Downloads are blocked while a capture is running.
+- **Duration Limit:** Unlimited by default (quota-bounded), or configurable per session in minutes from the Web UI.
+- **Security:** Capture refuses to start while default Web UI credentials (`admin`/`admin`) are active. Default hotspot password (`password123`) shows a strong warning.
+- **Limitations:** HTTPS payloads remain encrypted; DoH/DoT hides queried DNS names; cellular data is not visible; all hotspot clients connected to `ap0` are recorded.
+- **Package Purge:** Captures are preserved on upgrade and `apt remove`, and removed only on `apt purge` / `dpkg -P`.
 
 ---
 

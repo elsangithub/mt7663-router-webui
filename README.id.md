@@ -138,12 +138,12 @@ Sebelum memasang paket Web UI ini, pastikan paket driver DKMS yang sesuai telah 
 Unduh paket rilis `.deb` terbaru dan pasang menggunakan `apt` agar seluruh dependensi pendukung (`hostapd`, `dnsmasq`, `python3`, `iptables`, `wireless-tools`) diunduh dan dipasang secara otomatis:
 
 ```bash
-# Unduh paket rilis terbaru (v1.0.6)
-wget https://github.com/elsangithub/mt7663-router-webui/releases/download/v1.0.6/mt7663-router-webui_1.0.6_all.deb
+# Unduh paket rilis terbaru (v1.0.7)
+wget https://github.com/elsangithub/mt7663-router-webui/releases/download/v1.0.7/mt7663-router-webui_1.0.7_all.deb
 
 # Pasang paket dan selesaikan dependensi otomatis
 sudo apt update
-sudo apt install ./mt7663-router-webui_1.0.6_all.deb
+sudo apt install ./mt7663-router-webui_1.0.7_all.deb
 ```
 
 ### 2. Aktifkan Mode Dual AP/STA
@@ -208,6 +208,20 @@ sudo apt autoremove -y --purge
 # 3. Reboot untuk memulihkan mode murni wlan0
 sudo reboot
 ```
+
+---
+
+## 🔍 Capture PCAP Bersih (`ap0`)
+
+Mulai `v1.0.7`, tab **Capture** menyediakan fitur perekaman paket mentah opsional (default-OFF) menggunakan `tcpdump` di interface hotspot `ap0` untuk kebutuhan audit di perangkat lain:
+
+- **Tanpa Filter:** Merekam seluruh paket yang melewati `ap0` sebelum NAT (`-i ap0 -nn -s 0 -B 16384 -U -C 64 -Z root`), dipecah per ±64 MB.
+- **Kuota Dinamis & Cadangan Sistem:** Disimpan di `/var/lib/mt7663-webui/captures` (`0700 root:root`) pada root filesystem aktif. Rumus cadangan sistem: `min(2 GiB, max(512 MiB, 10% total filesystem))`. Sesi lama tidak pernah dihapus atau ditimpa otomatis.
+- **Pilihan Unduhan:** Unduh per segmen `.pcap` atau arsip `.tar` streaming on-the-fly (0 byte ruang disk tambahan), serta `metadata.json`. Unduhan diblokir selama capture berjalan.
+- **Batas Durasi:** Tanpa batas secara default (dibatasi kuota ruang disk), atau dapat diatur per sesi dalam menit dari Web GUI.
+- **Keamanan:** Capture menolak mulai selama password admin Web UI masih bawaan (`admin`/`admin`). Password hotspot bawaan (`password123`) menampilkan peringatan keras.
+- **Batasan:** Isi HTTPS tetap terenkripsi; DoH/DoT menyembunyikan nama domain DNS; data seluler HP tidak terlihat; seluruh klien yang tersambung ke `ap0` ikut terekam.
+- **Penghapusan Paket:** File PCAP dipertahankan saat upgrade dan `apt remove`, dan hanya dihapus saat `apt purge` / `dpkg -P`.
 
 ---
 

@@ -78,7 +78,7 @@ start_hotspot() {
         sdio_ids=$(cat /sys/bus/sdio/devices/*/device 2>/dev/null || true)
         if echo "$sdio_ids" | grep -q -E "0x7608|0x6602"; then
             modprobe wlan_mt7668 ap_mode=1 2>/dev/null || modprobe wlan_mt7668 2>/dev/null || true
-        elif echo "$sdio_ids" | grep -q "0x7663"; then
+        elif echo "$sdio_ids" | grep -q -E "0x7603|0x7663"; then
             modprobe wlan_mt7663_sdio ap_mode=1 2>/dev/null || modprobe wlan_mt7663_sdio 2>/dev/null || true
         fi
     fi
@@ -99,6 +99,10 @@ start_hotspot() {
 
     ip addr flush dev "$AP_IF" 2>/dev/null || true
     ip addr add "${AP_GATEWAY}/${AP_CIDR}" dev "$AP_IF" 2>/dev/null || true
+    if [ "$AP_MTU" -gt 1408 ] 2>/dev/null; then
+        echo "[WARN] AP_MTU=$AP_MTU exceeds driver SDIO limit; clamping to 1408."
+        AP_MTU=1408
+    fi
     ip link set "$AP_IF" mtu "$AP_MTU" 2>/dev/null || true
     ip link set "$AP_IF" up 2>/dev/null || true
 
@@ -108,8 +112,9 @@ start_hotspot() {
         tc qdisc replace dev "$AP_IF" root fq_codel 2>/dev/null || true
     fi
 
-    # Enable Multi-Core Packet Steering (RPS & XPS) to distribute packet load across Core 1, 2, 3
-    for dev in "$AP_IF" "eth0"; do
+    # Enable Multi-Core Packet Steering (RPS & XPS) on eth0 only;
+    # Wi-Fi interface IRQ/RPS/XPS is managed by driver udev scripts (mt7663/mt7668-irq-tune.sh).
+    for dev in "eth0"; do
         if [ -d "/sys/class/net/$dev/queues/rx-0" ]; then
             echo e > "/sys/class/net/$dev/queues/rx-0/rps_cpus" 2>/dev/null || true
             echo 4096 > "/sys/class/net/$dev/queues/rx-0/rps_flow_cnt" 2>/dev/null || true
@@ -147,10 +152,6 @@ start_hotspot() {
     # Setup Hotspot Traffic Accounting Chain
     iptables -N HOTSPOT_ACCT 2>/dev/null || true
     iptables -C FORWARD -j HOTSPOT_ACCT 2>/dev/null || iptables -I FORWARD 1 -j HOTSPOT_ACCT
-
-    # Clamp TCP MSS to path MTU to prevent packet fragmentation/drops during speed tests
-    iptables -t mangle -C FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || \
-    iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu
 
     # Auto-align 5 GHz channel in Repeater Mode to prevent MCC frequency conflict
     if command -v iw >/dev/null 2>&1 && [ -f "$HOSTAPD_CONF" ]; then
@@ -240,9 +241,6 @@ stop_hotspot() {
         rm -f "$DNSMASQ_PID"
     fi
     pkill -f "dnsmasq.*$AP_IF" 2>/dev/null || true
-
-    # Clean up TCP MSS clamping rule
-    iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
 
     if ip link show "$AP_IF" >/dev/null 2>&1; then
         mkdir -p /var/run/hostapd

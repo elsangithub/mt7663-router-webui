@@ -147,6 +147,7 @@
       <button class="active" onclick="switchTab('overview')" id="tab-btn-overview">📊 <span id="t-nav-ov">Overview</span></button>
       <button onclick="switchTab('hotspot')" id="tab-btn-hotspot">📡 <span id="t-nav-hs">5GHz Hotspot</span></button>
       <button onclick="switchTab('client')" id="tab-btn-client">📶 <span id="t-nav-cl">Wi-Fi Client</span></button>
+      <button onclick="switchTab('capture')" id="tab-btn-capture">🔍 <span id="t-nav-cap">Capture</span></button>
       <button onclick="switchTab('admin')" id="tab-btn-admin">⚙️ <span id="t-nav-adm">Admin</span></button>
     </nav>
     
@@ -440,6 +441,111 @@
           <div style="text-align: center; padding: 2rem; color: var(--text-muted);" id="t-cl-click-scan">
             Click <strong>"🔍 Scan Wi-Fi"</strong> to search for nearby networks.
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: PCAP PACKET CAPTURE -->
+    <div id="tab-capture" class="tab-content">
+      <div class="grid-cards">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🔍 <span id="t-cap-ctrl-title">Packet Capture (PCAP)</span></span>
+            <span id="cap-status-badge" class="badge badge-muted">OFF</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label" id="lbl-cap-iface">Interface</span>
+            <span class="stat-val" id="cap-iface">ap0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label" id="lbl-cap-clients">Connected Clients</span>
+            <span class="stat-val" id="cap-clients">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label" id="lbl-cap-duration">Active Duration</span>
+            <span class="stat-val" id="cap-duration">0s</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label" id="lbl-cap-active-size">Active Size / Segments</span>
+            <span class="stat-val" id="cap-active-size">0 B (0)</span>
+          </div>
+          <div class="form-group" style="margin-top: 0.9rem; margin-bottom: 0.75rem;">
+            <label for="cap-max-duration" id="lbl-cap-max-dur">Max Duration Limit (optional)</label>
+            <select id="cap-max-duration">
+              <option value="">Unlimited (disk quota only)</option>
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60">1 hour (60 min)</option>
+              <option value="360">6 hours (360 min)</option>
+              <option value="720">12 hours (720 min)</option>
+              <option value="1440">24 hours (1440 min)</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" id="btn-cap-start" onclick="startCapture()">▶ Start Capture</button>
+            <button type="button" class="btn btn-danger" id="btn-cap-stop" onclick="stopCapture()" disabled>⏹ Stop Capture</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="refreshCaptureAll()">↻ Refresh</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💾 <span id="t-cap-disk-title">Storage & Dynamic Quota</span></span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Capture Directory</span>
+            <span class="stat-val" id="cap-dir">/var/lib/mt7663-webui/captures</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Free Space (rootfs)</span>
+            <span class="stat-val" id="cap-fs-free">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">OS Reserve</span>
+            <span class="stat-val" id="cap-reserve">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Available Capture Quota</span>
+            <span class="stat-val" id="cap-quota">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">All Stored Sessions</span>
+            <span class="stat-val" id="cap-total-stored">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Segment Size</span>
+            <span class="stat-val" id="cap-seg-size">64 MB</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="cap-warnings" style="display: none; margin-bottom: 1rem;"></div>
+
+      <div class="info-box" style="margin-bottom: 1.25rem;">
+        <strong>Audit Limitations:</strong> Captures all unfiltered traffic on <code>ap0</code> before NAT (ARP, DHCP, DNS, HTTP, HTTPS metadata). HTTPS payloads remain encrypted; DoH/DoT hides DNS query names; cellular data is not visible. Downloads are blocked while a capture is running to avoid recording the download itself.
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📁 <span id="t-cap-sessions-title">Capture Sessions</span></span>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Start Time</th>
+                <th>Duration</th>
+                <th>Size / Segments</th>
+                <th>Status</th>
+                <th>Reason</th>
+                <th>Dropped</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="cap-sessions-body">
+              <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No capture sessions yet.</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -1037,7 +1143,7 @@
       const target = document.getElementById('tab-' + tabId);
       if (target) target.classList.add('active');
 
-      const tabs = ['overview', 'hotspot', 'client', 'admin'];
+      const tabs = ['overview', 'hotspot', 'client', 'capture', 'admin'];
       const idx = tabs.indexOf(tabId);
       if (idx !== -1) {
         document.querySelectorAll('nav button')[idx].classList.add('active');
@@ -1046,6 +1152,7 @@
 
       if (tabId === 'hotspot') loadHotspotForm();
       if (tabId === 'client') scanWifi();
+      if (tabId === 'capture') refreshCaptureAll();
     }
 
     function formatUptime(seconds) {
@@ -1055,12 +1162,15 @@
       return `${d}d ${h}h ${m}m`;
     }
 
+    let csrfToken = '';
+
     // Authentication Logic
     async function checkAuth() {
       try {
         const res = await fetch('/api/auth/check');
         const data = await res.json();
         isAuthenticated = data.authenticated;
+        csrfToken = data.csrf_token || '';
         if (!isAuthenticated) {
           document.getElementById('login-modal').style.display = 'flex';
         } else {
@@ -1085,9 +1195,11 @@
         const data = await res.json();
         if (res.ok) {
           isAuthenticated = true;
+          csrfToken = data.csrf_token || '';
           document.getElementById('login-modal').style.display = 'none';
           showToast(currentLang === 'en' ? 'Logged in successfully!' : 'Berhasil masuk!');
           fetchStatus();
+          if (currentTab === 'capture') refreshCaptureAll();
         } else {
           showToast(data.message, true);
         }
@@ -1100,6 +1212,7 @@
       try {
         await fetch('/api/auth/logout', {method: 'POST'});
         isAuthenticated = false;
+        csrfToken = '';
         document.getElementById('login-modal').style.display = 'flex';
         showToast(currentLang === 'en' ? 'Logged out.' : 'Telah keluar.');
       } catch (e) {}
@@ -1676,12 +1789,230 @@
       }, 1000);
     }
 
+    // ----------------- PCAP Capture UI Logic (textContent only, anti-XSS) -----------------
+
+    function fmtBytes(b) {
+      const n = Number(b || 0);
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
+      return (n / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+    }
+
+    function fmtDuration(sec) {
+      const s = Math.max(0, Math.floor(Number(sec || 0)));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      if (h > 0) return `${h}h ${m}m ${rem}s`;
+      if (m > 0) return `${m}m ${rem}s`;
+      return `${rem}s`;
+    }
+
+    async function fetchCaptureStatus() {
+      try {
+        const res = await fetch('/api/capture/status');
+        if (!res.ok) return;
+        const data = await res.json();
+        const c = data.capture || {};
+        const badge = document.getElementById('cap-status-badge');
+        if (c.running) {
+          badge.className = 'badge badge-success';
+          badge.textContent = 'RUNNING';
+        } else {
+          badge.className = 'badge badge-muted';
+          badge.textContent = 'OFF';
+        }
+        document.getElementById('cap-iface').textContent = (c.interface || 'ap0') + (c.gateway_ip ? ` (${c.gateway_ip})` : '');
+        document.getElementById('cap-clients').textContent = String(c.client_count || 0);
+        document.getElementById('cap-duration').textContent = fmtDuration(c.duration_sec) + (c.max_duration_minutes ? ` / ${c.max_duration_minutes}m` : '');
+        document.getElementById('cap-active-size').textContent = `${fmtBytes(c.active_size_bytes)} (${c.active_segment_count || 0})`;
+
+        document.getElementById('btn-cap-start').disabled = !!c.running || !!c.default_admin_password;
+        document.getElementById('btn-cap-stop').disabled = !c.running;
+        document.getElementById('cap-max-duration').disabled = !!c.running;
+
+        const st = c.storage || {};
+        document.getElementById('cap-dir').textContent = st.capture_dir || '/var/lib/mt7663-webui/captures';
+        document.getElementById('cap-fs-free').textContent = fmtBytes(st.fs_free_bytes);
+        document.getElementById('cap-reserve').textContent = fmtBytes(st.reserve_bytes);
+        document.getElementById('cap-quota').textContent = fmtBytes(st.quota_bytes);
+        document.getElementById('cap-total-stored').textContent = fmtBytes(st.total_captures_bytes);
+        document.getElementById('cap-seg-size').textContent = (st.segment_size_mb || 64) + ' MB';
+
+        const warnBox = document.getElementById('cap-warnings');
+        warnBox.replaceChildren();
+        const warns = Array.isArray(c.warnings) ? c.warnings : [];
+        if (warns.length > 0) {
+          warnBox.style.display = 'block';
+          warns.forEach(w => {
+            const div = document.createElement('div');
+            div.style.cssText = 'background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; border-radius: 8px; padding: 0.65rem 0.9rem; font-size: 0.82rem; margin-bottom: 0.45rem;';
+            div.textContent = '⚠ ' + String(w);
+            warnBox.appendChild(div);
+          });
+        } else {
+          warnBox.style.display = 'none';
+        }
+      } catch (e) {}
+    }
+
+    async function fetchCaptureSessions() {
+      const tbody = document.getElementById('cap-sessions-body');
+      try {
+        const res = await fetch('/api/capture/sessions');
+        if (!res.ok) return;
+        const data = await res.json();
+        const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+        tbody.replaceChildren();
+        if (sessions.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 7;
+          td.style.cssText = 'text-align: center; color: var(--text-muted);';
+          td.textContent = 'No capture sessions yet.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        sessions.forEach(s => {
+          const tr = document.createElement('tr');
+
+          const tdStart = document.createElement('td');
+          tdStart.textContent = s.started_at_local || s.started_at_utc || s.session_id || '-';
+          tr.appendChild(tdStart);
+
+          const tdDur = document.createElement('td');
+          tdDur.textContent = fmtDuration(s.duration_sec);
+          tr.appendChild(tdDur);
+
+          const tdSize = document.createElement('td');
+          tdSize.textContent = `${fmtBytes(s.total_size_bytes)} (${s.segment_count || 0})`;
+          tr.appendChild(tdSize);
+
+          const tdStatus = document.createElement('td');
+          const badge = document.createElement('span');
+          const stText = String(s.status || 'unknown');
+          badge.className = 'badge ' + (stText === 'running' ? 'badge-success' : (stText === 'stopped' ? 'badge-info' : 'badge-danger'));
+          badge.textContent = stText.toUpperCase();
+          tdStatus.appendChild(badge);
+          tr.appendChild(tdStatus);
+
+          const tdReason = document.createElement('td');
+          tdReason.textContent = s.stop_reason ? String(s.stop_reason) : '-';
+          tr.appendChild(tdReason);
+
+          const tdDrop = document.createElement('td');
+          const drp = s.stats ? s.stats.packets_dropped_by_kernel : null;
+          tdDrop.textContent = (drp === null || drp === undefined) ? '-' : String(drp);
+          tr.appendChild(tdDrop);
+
+          const tdAct = document.createElement('td');
+          tdAct.style.cssText = 'display: flex; gap: 0.35rem; flex-wrap: wrap;';
+          const isRunning = !!s.is_active || s.status === 'running';
+          const sid = String(s.session_id || '');
+
+          if (!isRunning) {
+            const aTar = document.createElement('a');
+            aTar.href = `/api/capture/archive/${encodeURIComponent(sid)}`;
+            aTar.className = 'btn btn-primary btn-sm';
+            aTar.style.textDecoration = 'none';
+            aTar.textContent = 'TAR';
+            tdAct.appendChild(aTar);
+
+            const segs = Array.isArray(s.segments) ? s.segments : [];
+            segs.forEach(seg => {
+              const aSeg = document.createElement('a');
+              aSeg.href = `/api/capture/download/${encodeURIComponent(sid)}/${encodeURIComponent(seg.index)}`;
+              aSeg.className = 'btn btn-secondary btn-sm';
+              aSeg.style.textDecoration = 'none';
+              aSeg.textContent = `S${String(seg.index).padStart(3, '0')}`;
+              aSeg.title = seg.download_name || `segment ${seg.index}`;
+              tdAct.appendChild(aSeg);
+            });
+          }
+
+          const aMeta = document.createElement('a');
+          aMeta.href = `/api/capture/metadata/${encodeURIComponent(sid)}`;
+          aMeta.className = 'btn btn-secondary btn-sm';
+          aMeta.style.textDecoration = 'none';
+          aMeta.textContent = 'JSON';
+          tdAct.appendChild(aMeta);
+
+          if (!isRunning) {
+            const btnDel = document.createElement('button');
+            btnDel.type = 'button';
+            btnDel.className = 'btn btn-danger btn-sm';
+            btnDel.textContent = 'Delete';
+            btnDel.onclick = () => deleteCaptureSession(sid);
+            tdAct.appendChild(btnDel);
+          }
+
+          tr.appendChild(tdAct);
+          tbody.appendChild(tr);
+        });
+      } catch (e) {}
+    }
+
+    function refreshCaptureAll() {
+      fetchCaptureStatus();
+      fetchCaptureSessions();
+    }
+
+    async function startCapture() {
+      const maxDur = document.getElementById('cap-max-duration').value;
+      const body = {};
+      if (maxDur) body.max_duration_minutes = parseInt(maxDur, 10);
+      try {
+        const res = await fetch('/api/capture/start', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        showToast(res.ok ? `Capture started: ${data.session_id}` : (data.message || 'Failed to start capture.'), !res.ok);
+        refreshCaptureAll();
+      } catch (e) {
+        showToast('Failed to start capture.', true);
+      }
+    }
+
+    async function stopCapture() {
+      try {
+        const res = await fetch('/api/capture/stop', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken}
+        });
+        const data = await res.json();
+        showToast(res.ok ? 'Capture stopped cleanly.' : (data.message || 'Failed to stop capture.'), !res.ok);
+        refreshCaptureAll();
+      } catch (e) {
+        showToast('Failed to stop capture.', true);
+      }
+    }
+
+    async function deleteCaptureSession(sessionId) {
+      if (!confirm(`Delete capture session ${sessionId} permanently?`)) return;
+      try {
+        const res = await fetch(`/api/capture/sessions/${encodeURIComponent(sessionId)}`, {
+          method: 'DELETE',
+          headers: {'X-CSRF-Token': csrfToken}
+        });
+        const data = await res.json();
+        showToast(data.message || (res.ok ? 'Deleted.' : 'Delete failed.'), !res.ok);
+        refreshCaptureAll();
+      } catch (e) {
+        showToast('Failed to delete session.', true);
+      }
+    }
+
     // Initialize UI
     applyLanguage();
     checkAuth();
     fetchStatus();
     setInterval(() => {
       if (currentTab === 'overview') fetchStatus();
+      if (currentTab === 'capture') refreshCaptureAll();
     }, 4000);
   </script>
     <!-- Reboot Confirmation & Progress Modal -->
