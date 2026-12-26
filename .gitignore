@@ -14,3 +14,6 @@ __pycache__/
 
 # Local technical and experimental logs
 EXPERIMENTAL_LOG.md
+
+# Local OS self-healing helper scripts (not part of mt7663-router-webui package)
+local-os-tools/
