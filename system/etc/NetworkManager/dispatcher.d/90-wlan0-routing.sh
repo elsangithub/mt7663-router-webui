@@ -14,6 +14,19 @@ if [ "$IFACE" = "wlan0" ]; then
             ip rule del from "$WLAN_IP" lookup 200 2>/dev/null || true
             ip rule add from "$WLAN_IP" lookup 200 priority 100
         fi
+        # Re-align 5 GHz SoftAP channel if wlan0 connected after mt7663-hotspot started
+        HOSTAPD_CONF="/etc/hostapd/hostapd-mt7663.conf"
+        if command -v iw >/dev/null 2>&1 && [ -f "$HOSTAPD_CONF" ] && systemctl is-active --quiet mt7663-hotspot.service; then
+            WLAN_FREQ=$(iw dev wlan0 link 2>/dev/null | awk '/freq:/ {print int($2)}')
+            HAPD_MODE=$(grep -E '^hw_mode=' "$HOSTAPD_CONF" 2>/dev/null | cut -d'=' -f2)
+            if [ -n "$WLAN_FREQ" ] && [ "$WLAN_FREQ" -ge 5000 ] && [ "$HAPD_MODE" = "a" ]; then
+                TARGET_CHAN=$(( (WLAN_FREQ - 5000) / 5 ))
+                CURR_CHAN=$(grep -E '^channel=' "$HOSTAPD_CONF" 2>/dev/null | cut -d'=' -f2)
+                if [ -n "$TARGET_CHAN" ] && [ "$TARGET_CHAN" -gt 0 ] && [ "$CURR_CHAN" != "$TARGET_CHAN" ]; then
+                    systemctl restart mt7663-hotspot.service >/dev/null 2>&1 || true
+                fi
+            fi
+        fi
     elif [ "$ACTION" = "down" ]; then
         ip rule del lookup 200 2>/dev/null || true
         ip route flush table 200 2>/dev/null || true

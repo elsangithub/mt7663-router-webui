@@ -701,12 +701,16 @@ class CaptureManager:
                 active_size = sum(s["size_bytes"] for s in segs)
 
         warnings = []
+        warning_codes = []
         if is_default_admin_pass:
             warnings.append("Web UI admin password is still default. Change it before starting capture.")
+            warning_codes.append({"code": "default_admin_pass"})
         if is_default_hotspot_pass:
             warnings.append("Hotspot password is still default (password123). Nearby devices may join and pollute the capture.")
+            warning_codes.append({"code": "default_hotspot_pass"})
         if client_count > 1:
             warnings.append(f"{client_count} clients are currently connected to ap0. All traffic on ap0 will be recorded.")
+            warning_codes.append({"code": "multi_client", "count": client_count})
 
         return {
             "running": running,
@@ -724,6 +728,7 @@ class CaptureManager:
             "default_admin_password": is_default_admin_pass,
             "default_hotspot_password": is_default_hotspot_pass,
             "warnings": warnings,
+            "warning_codes": warning_codes,
             "storage": quota,
         }
 
@@ -749,6 +754,8 @@ class CaptureManager:
                 meta["segment_count"] = len(segments)
                 meta["total_size_bytes"] = sum(s["size_bytes"] for s in segments)
                 meta["is_active"] = (entry.name == active_id)
+                if entry.name == active_id and self._active_start_mono is not None:
+                    meta["duration_sec"] = max(0, int(time.monotonic() - self._active_start_mono))
                 sessions.append(meta)
         return sessions
 

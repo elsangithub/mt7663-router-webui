@@ -24,9 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Enforced strict session ID regex, `realpath` containment, symlink rejection, and blocked downloads/deletes on running sessions.
 
 ### Fixed
-- **5 GHz Repeater Frequency Parsing & HT40 Pair Alignment (`mt7663-hotspot`)**:
+- **5 GHz Repeater Frequency Parsing & HT40 Pair Alignment (`mt7663-hotspot`, `90-wlan0-routing.sh`)**:
   - Cast `iw dev wlan0 link` frequency output via `awk '/freq:/ {print int($2)}'` in `start_hotspot` and `auto_fallback_2g`, fixing bash integer comparison errors on newer kernels/iw reporting decimal frequencies (e.g. `5785.0`) that prevented `ap0` MCC channel auto-alignment and caused `hostapd` startup failures.
   - Corrected 5 GHz HT40 pairing during MCC auto-alignment: `36/44/149/157` now set `[HT40+]` and `40/48/153/161` set `[HT40-]`, eliminating `HT40 channel pair (157, 153) not allowed` failures.
+  - Triggered 5 GHz `ap0` channel re-alignment in `90-wlan0-routing.sh` upon `wlan0 up` so late-associating 5 GHz client links no longer leave `ap0` stranded on channel `36`.
+- **Web UI Polish & Capture i18n (`capture.py`, `server.py`, `static/index.html`)**:
+  - Made header/nav responsive with tighter padding and `.btn:disabled` styling, widened `main` container to `1280px`, and formatted `DNS Server` spacing.
+  - Added structured `warning_codes` (`default_admin_pass`, `default_hotspot_pass`, `open_hotspot`, `multi_client`) in `capture.py`/`server.py` and unified Capture tab EN/ID strings into the single global `i18n` dictionary via `data-i18n` with instant live switching on `changeLanguage()`.
+  - Reported live elapsed `duration_sec` in `list_sessions()` while a capture session is actively running.
 - **Safe Single-Link Removal (`debian/postrm`)**:
   - Removed live `modprobe -r` / `modprobe` driver reload from `debian/postrm` so `remove`/`purge` never drops active SSH-over-Wi-Fi sessions or interrupts package transactions; pure `wlan0` client mode activates cleanly upon reboot.
 - **Driver Coexistence & Tuning Alignment (`mt7663-driver v1.0.17` & `mt7668-driver v2.0.6`)**:

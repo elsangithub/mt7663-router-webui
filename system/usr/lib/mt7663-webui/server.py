@@ -1454,6 +1454,7 @@ def api_capture_status():
     )
     if is_open_hotspot():
         st["warnings"].append("Hotspot is OPEN (no password). Nearby devices may join and pollute the capture.")
+        st.setdefault("warning_codes", []).append({"code": "open_hotspot"})
     st["gateway_ip"] = d_cfg.get("gateway", "10.10.10.1")
     return {"status": "ok", "capture": st}
 

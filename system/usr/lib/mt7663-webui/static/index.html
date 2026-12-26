@@ -29,18 +29,22 @@
     .brand-subtitle { font-size: 0.75rem; color: var(--text-muted); }
     
     nav { display: inline-flex; background: #1e293b; padding: 3px; border-radius: 8px; border: 1px solid var(--card-border); height: 40px; align-items: center; gap: 3px; flex-shrink: 0; }
-    nav button { background: transparent; border: none; color: var(--text-muted); padding: 0 0.9rem; height: 34px; border-radius: 6px; cursor: pointer; font-size: 0.83rem; font-weight: 600; transition: all 0.2s; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.45rem; }
+    nav button { background: transparent; border: none; color: var(--text-muted); padding: 0 0.7rem; height: 34px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; transition: all 0.2s; white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem; }
     nav button.active { background: #0284c7; color: white; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
     nav button:hover:not(.active) { color: white; background: rgba(255,255,255,0.06); }
 
     .header-actions { display: inline-flex; align-items: center; gap: 0.65rem; flex-shrink: 0; }
-    .lang-select { background: #1e293b; border: 1px solid var(--card-border); color: #f1f5f9; height: 40px; width: 155px !important; max-width: 160px; padding: 0 0.75rem; border-radius: 8px; cursor: pointer; font-size: 0.83rem; font-weight: 600; outline: none; transition: border-color 0.2s; white-space: nowrap; flex-shrink: 0; }
+    .lang-select { background: #1e293b; border: 1px solid var(--card-border); color: #f1f5f9; height: 40px; width: 145px; max-width: 155px; padding: 0 0.65rem; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; outline: none; transition: border-color 0.2s; white-space: nowrap; flex-shrink: 0; }
     .lang-select:hover, .lang-select:focus { border-color: var(--primary); }
 
     .logout-btn { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; height: 40px; padding: 0 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.83rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; flex-shrink: 0; transition: all 0.2s; }
     .logout-btn:hover { background: #ef4444; color: white; }
 
-    main { flex: 1; max-width: 1180px; width: 100%; margin: 1.5rem auto; padding: 0 1rem; }
+    main { flex: 1; max-width: 1280px; width: 100%; margin: 1.5rem auto; padding: 0 1rem; }
+    @media (max-width: 1120px) {
+      header { justify-content: center; }
+      nav { flex-wrap: wrap; height: auto; justify-content: center; }
+    }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
@@ -88,6 +92,7 @@
     .btn-secondary { background: #334155; color: #f8fafc; }
     .btn-secondary:hover { background: #475569; }
     .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.75rem; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: 0.85rem 1.25rem; border-radius: 8px; background: #1e293b; color: white; border-left: 4px solid var(--primary); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); display: none; z-index: 100; font-size: 0.875rem; max-width: 350px; }
     
@@ -450,70 +455,70 @@
       <div class="grid-cards">
         <div class="card">
           <div class="card-header">
-            <span class="card-title">🔍 <span id="t-cap-ctrl-title">Packet Capture (PCAP)</span></span>
+            <span class="card-title">🔍 <span data-i18n="capCtrlTitle">Packet Capture (PCAP)</span></span>
             <span id="cap-status-badge" class="badge badge-muted">OFF</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label" id="lbl-cap-iface">Interface</span>
+            <span class="stat-label" data-i18n="capIface">Interface</span>
             <span class="stat-val" id="cap-iface">ap0</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label" id="lbl-cap-clients">Connected Clients</span>
+            <span class="stat-label" data-i18n="capClients">Connected Clients</span>
             <span class="stat-val" id="cap-clients">0</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label" id="lbl-cap-duration">Active Duration</span>
+            <span class="stat-label" data-i18n="capDuration">Active Duration</span>
             <span class="stat-val" id="cap-duration">0s</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label" id="lbl-cap-active-size">Active Size / Segments</span>
+            <span class="stat-label" data-i18n="capActiveSize">Active Size / Segments</span>
             <span class="stat-val" id="cap-active-size">0 B (0)</span>
           </div>
           <div class="form-group" style="margin-top: 0.9rem; margin-bottom: 0.75rem;">
-            <label for="cap-max-duration" id="lbl-cap-max-dur">Max Duration Limit (optional)</label>
+            <label for="cap-max-duration" data-i18n="capMaxDurLabel">Max Duration Limit (optional)</label>
             <select id="cap-max-duration">
-              <option value="">Unlimited (disk quota only)</option>
-              <option value="15">15 minutes</option>
-              <option value="30">30 minutes</option>
-              <option value="60">1 hour (60 min)</option>
-              <option value="360">6 hours (360 min)</option>
-              <option value="720">12 hours (720 min)</option>
-              <option value="1440">24 hours (1440 min)</option>
+              <option value="" data-i18n="capDurUnlimited">Unlimited (disk quota only)</option>
+              <option value="15" data-i18n="capDur15">15 minutes</option>
+              <option value="30" data-i18n="capDur30">30 minutes</option>
+              <option value="60" data-i18n="capDur60">1 hour (60 min)</option>
+              <option value="360" data-i18n="capDur360">6 hours (360 min)</option>
+              <option value="720" data-i18n="capDur720">12 hours (720 min)</option>
+              <option value="1440" data-i18n="capDur1440">24 hours (1440 min)</option>
             </select>
           </div>
           <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
-            <button type="button" class="btn btn-primary" id="btn-cap-start" onclick="startCapture()">▶ Start Capture</button>
-            <button type="button" class="btn btn-danger" id="btn-cap-stop" onclick="stopCapture()" disabled>⏹ Stop Capture</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="refreshCaptureAll()">↻ Refresh</button>
+            <button type="button" class="btn btn-primary" id="btn-cap-start" onclick="startCapture()" data-i18n="capBtnStart">▶ Start Capture</button>
+            <button type="button" class="btn btn-danger" id="btn-cap-stop" onclick="stopCapture()" disabled data-i18n="capBtnStop">⏹ Stop Capture</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="refreshCaptureAll()" data-i18n="capBtnRefresh">↻ Refresh</button>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <span class="card-title">💾 <span id="t-cap-disk-title">Storage & Dynamic Quota</span></span>
+            <span class="card-title">💾 <span data-i18n="capDiskTitle">Storage & Dynamic Quota</span></span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Capture Directory</span>
+            <span class="stat-label" data-i18n="capDir">Capture Directory</span>
             <span class="stat-val" id="cap-dir">/var/lib/mt7663-webui/captures</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Free Space (rootfs)</span>
+            <span class="stat-label" data-i18n="capFsFree">Free Space (rootfs)</span>
             <span class="stat-val" id="cap-fs-free">-</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">OS Reserve</span>
+            <span class="stat-label" data-i18n="capOsReserve">OS Reserve</span>
             <span class="stat-val" id="cap-reserve">-</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Available Capture Quota</span>
+            <span class="stat-label" data-i18n="capAvailQuota">Available Capture Quota</span>
             <span class="stat-val" id="cap-quota">-</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">All Stored Sessions</span>
+            <span class="stat-label" data-i18n="capTotalStored">All Stored Sessions</span>
             <span class="stat-val" id="cap-total-stored">-</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">Segment Size</span>
+            <span class="stat-label" data-i18n="capSegSize">Segment Size</span>
             <span class="stat-val" id="cap-seg-size">64 MB</span>
           </div>
         </div>
@@ -522,28 +527,28 @@
       <div id="cap-warnings" style="display: none; margin-bottom: 1rem;"></div>
 
       <div class="info-box" style="margin-bottom: 1.25rem;">
-        <strong>Audit Limitations:</strong> Captures all unfiltered traffic on <code>ap0</code> before NAT (ARP, DHCP, DNS, HTTP, HTTPS metadata). HTTPS payloads remain encrypted; DoH/DoT hides DNS query names; cellular data is not visible. Downloads are blocked while a capture is running to avoid recording the download itself.
+        <strong data-i18n="capAuditTitle">Audit Limitations:</strong> <span data-i18n="capAuditBody">Captures all unfiltered traffic on ap0 before NAT (ARP, DHCP, DNS, HTTP, HTTPS metadata). HTTPS payloads remain encrypted; DoH/DoT hides DNS query names; cellular data is not visible. Downloads are blocked while a capture is running to avoid recording the download itself.</span>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <span class="card-title">📁 <span id="t-cap-sessions-title">Capture Sessions</span></span>
+          <span class="card-title">📁 <span data-i18n="capSessionsTitle">Capture Sessions</span></span>
         </div>
         <div style="overflow-x: auto;">
           <table>
             <thead>
               <tr>
-                <th>Start Time</th>
-                <th>Duration</th>
-                <th>Size / Segments</th>
-                <th>Status</th>
-                <th>Reason</th>
-                <th>Dropped</th>
-                <th>Actions</th>
+                <th data-i18n="capThStart">Start Time</th>
+                <th data-i18n="capThDuration">Duration</th>
+                <th data-i18n="capThSize">Size / Segments</th>
+                <th data-i18n="capThStatus">Status</th>
+                <th data-i18n="capThReason">Reason</th>
+                <th data-i18n="capThDropped">Dropped</th>
+                <th data-i18n="capThActions">Actions</th>
               </tr>
             </thead>
             <tbody id="cap-sessions-body">
-              <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No capture sessions yet.</td></tr>
+              <tr><td colspan="7" style="text-align: center; color: var(--text-muted);" data-i18n="capNoSessions">No capture sessions yet.</td></tr>
             </tbody>
           </table>
         </div>
@@ -734,7 +739,47 @@
         dnsPresetOpendns: 'OpenDNS Home (208.67.222.222, 208.67.220.220)',
         dnsPresetCustom: 'Custom (Specify Manually)',
         lblModalForget: 'Forget Network',
-        btnConnect: 'Connect'
+        btnConnect: 'Connect',
+        capCtrlTitle: 'Packet Capture (PCAP)',
+        capIface: 'Interface',
+        capClients: 'Connected Clients',
+        capDuration: 'Active Duration',
+        capActiveSize: 'Active Size / Segments',
+        capMaxDurLabel: 'Max Duration Limit (optional)',
+        capDurUnlimited: 'Unlimited (disk quota only)',
+        capDur15: '15 minutes',
+        capDur30: '30 minutes',
+        capDur60: '1 hour (60 min)',
+        capDur360: '6 hours (360 min)',
+        capDur720: '12 hours (720 min)',
+        capDur1440: '24 hours (1440 min)',
+        capBtnStart: '▶ Start Capture',
+        capBtnStop: '⏹ Stop Capture',
+        capBtnRefresh: '↻ Refresh',
+        capDiskTitle: 'Storage & Dynamic Quota',
+        capDir: 'Capture Directory',
+        capFsFree: 'Free Space (rootfs)',
+        capOsReserve: 'OS Reserve',
+        capAvailQuota: 'Available Capture Quota',
+        capTotalStored: 'All Stored Sessions',
+        capSegSize: 'Segment Size',
+        capAuditTitle: 'Audit Limitations:',
+        capAuditBody: 'Captures all unfiltered traffic on ap0 before NAT (ARP, DHCP, DNS, HTTP, HTTPS metadata). HTTPS payloads remain encrypted; DoH/DoT hides DNS query names; cellular data is not visible. Downloads are blocked while a capture is running to avoid recording the download itself.',
+        capSessionsTitle: 'Capture Sessions',
+        capThStart: 'Start Time',
+        capThDuration: 'Duration',
+        capThSize: 'Size / Segments',
+        capThStatus: 'Status',
+        capThReason: 'Reason',
+        capThDropped: 'Dropped',
+        capThActions: 'Actions',
+        capNoSessions: 'No capture sessions yet.',
+        capBtnDelete: 'Delete',
+        capConfirmDelete: 'Delete capture session {id} permanently?',
+        capWarn_default_admin_pass: 'Web UI admin password is still default. Change it before starting capture.',
+        capWarn_default_hotspot_pass: 'Hotspot password is still default (password123). Nearby devices may join and pollute the capture.',
+        capWarn_open_hotspot: 'Hotspot is OPEN (no password). Nearby devices may join and pollute the capture.',
+        capWarn_multi_client: '{count} clients are currently connected to ap0. All traffic on ap0 will be recorded.'
       },
       id: {
         langLabel: 'EN',
@@ -846,7 +891,47 @@
         dnsPresetOpendns: 'OpenDNS Home (208.67.222.222, 208.67.220.220)',
         dnsPresetCustom: 'Kustom (Tentukan Manual)',
         lblModalForget: 'Lupakan Jaringan',
-        btnConnect: 'Sambungkan'
+        btnConnect: 'Sambungkan',
+        capCtrlTitle: 'Rekam Paket (PCAP)',
+        capIface: 'Antarmuka',
+        capClients: 'Klien Terhubung',
+        capDuration: 'Durasi Aktif',
+        capActiveSize: 'Ukuran Aktif / Segmen',
+        capMaxDurLabel: 'Batas Durasi Maks (opsional)',
+        capDurUnlimited: 'Tanpa batas (kuota disk saja)',
+        capDur15: '15 menit',
+        capDur30: '30 menit',
+        capDur60: '1 jam (60 menit)',
+        capDur360: '6 jam (360 menit)',
+        capDur720: '12 jam (720 menit)',
+        capDur1440: '24 jam (1440 menit)',
+        capBtnStart: '▶ Mulai Rekam',
+        capBtnStop: '⏹ Berhenti',
+        capBtnRefresh: '↻ Segarkan',
+        capDiskTitle: 'Penyimpanan & Kuota Dinamis',
+        capDir: 'Direktori Capture',
+        capFsFree: 'Ruang Bebas (rootfs)',
+        capOsReserve: 'Cadangan OS',
+        capAvailQuota: 'Kuota Capture Tersedia',
+        capTotalStored: 'Total Sesi Tersimpan',
+        capSegSize: 'Ukuran Segmen',
+        capAuditTitle: 'Batasan Audit:',
+        capAuditBody: 'Merekam seluruh trafik tanpa filter di ap0 sebelum NAT (ARP, DHCP, DNS, HTTP, metadata HTTPS). Isi HTTPS tetap terenkripsi; DoH/DoT menyembunyikan nama domain DNS; data seluler HP tidak terlihat. Unduhan diblokir selama capture berjalan agar tidak ikut terekam.',
+        capSessionsTitle: 'Daftar Sesi Capture',
+        capThStart: 'Waktu Mulai',
+        capThDuration: 'Durasi',
+        capThSize: 'Ukuran / Segmen',
+        capThStatus: 'Status',
+        capThReason: 'Alasan',
+        capThDropped: 'Hilang (Dropped)',
+        capThActions: 'Aksi',
+        capNoSessions: 'Belum ada sesi capture.',
+        capBtnDelete: 'Hapus',
+        capConfirmDelete: 'Hapus permanen sesi capture {id}?',
+        capWarn_default_admin_pass: 'Password admin Web UI masih bawaan. Ganti terlebih dahulu sebelum mulai merekam.',
+        capWarn_default_hotspot_pass: 'Password hotspot masih bawaan (password123). Perangkat sekitar dapat ikut terhubung dan mengotori hasil capture.',
+        capWarn_open_hotspot: 'Hotspot dalam mode TERBUKA (tanpa password). Perangkat sekitar dapat ikut terhubung dan mengotori hasil capture.',
+        capWarn_multi_client: '{count} klien sedang terhubung ke ap0. Seluruh trafik di ap0 akan ikut terekam.'
       }
     };
 
@@ -1022,6 +1107,11 @@
 
       const logoutTxt = document.getElementById('txt-logout');
       if (logoutTxt) logoutTxt.innerText = (currentLang === 'en' ? 'Logout' : 'Keluar');
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t && t[key] !== undefined) el.textContent = t[key];
+      });
       } catch (err) {
         console.error("applyLanguage error:", err);
       }
@@ -1032,6 +1122,7 @@
       localStorage.setItem('router_lang', currentLang);
       applyLanguage();
       fetchStatus();
+      if (currentTab === 'capture') refreshCaptureAll();
     }
 
         async function renameDevice(mac, currentName) {
@@ -1270,7 +1361,7 @@
         document.getElementById('st-hotspot-chan').innerText = 'Ch ' + data.hotspot.channel;
         document.getElementById('st-hotspot-sec').innerText = data.hotspot.security || 'WPA2-PSK';
         document.getElementById('st-hotspot-gw').innerText = data.hotspot.gateway + '/' + data.hotspot.cidr;
-        document.getElementById('st-hotspot-dns').innerText = data.hotspot.dns_servers;
+        document.getElementById('st-hotspot-dns').innerText = String(data.hotspot.dns_servers || '').replace(/,\s*/g, ', ');
         document.getElementById('st-hotspot-clients').innerText = data.hotspot.client_count + (currentLang === 'en' ? ' Clients' : ' Klien');
         document.getElementById('client-count').innerText = data.hotspot.client_count;
 
@@ -1844,10 +1935,18 @@
 
         const warnBox = document.getElementById('cap-warnings');
         warnBox.replaceChildren();
-        const warns = Array.isArray(c.warnings) ? c.warnings : [];
-        if (warns.length > 0) {
+        const capDict = i18n[currentLang === 'id' ? 'id' : 'en'];
+        const warnCodes = Array.isArray(c.warning_codes) ? c.warning_codes : [];
+        const renderedWarns = warnCodes.length > 0
+          ? warnCodes.map(item => {
+              const tpl = capDict['capWarn_' + item.code];
+              if (!tpl) return item.code;
+              return tpl.replace('{count}', String(item.count || ''));
+            })
+          : (Array.isArray(c.warnings) ? c.warnings : []);
+        if (renderedWarns.length > 0) {
           warnBox.style.display = 'block';
-          warns.forEach(w => {
+          renderedWarns.forEach(w => {
             const div = document.createElement('div');
             div.style.cssText = 'background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; border-radius: 8px; padding: 0.65rem 0.9rem; font-size: 0.82rem; margin-bottom: 0.45rem;';
             div.textContent = '⚠ ' + String(w);
@@ -1868,11 +1967,12 @@
         const sessions = Array.isArray(data.sessions) ? data.sessions : [];
         tbody.replaceChildren();
         if (sessions.length === 0) {
+          const capDict = i18n[currentLang === 'id' ? 'id' : 'en'];
           const tr = document.createElement('tr');
           const td = document.createElement('td');
           td.colSpan = 7;
           td.style.cssText = 'text-align: center; color: var(--text-muted);';
-          td.textContent = 'No capture sessions yet.';
+          td.textContent = capDict.capNoSessions;
           tr.appendChild(td);
           tbody.appendChild(tr);
           return;
@@ -1943,10 +2043,11 @@
           tdAct.appendChild(aMeta);
 
           if (!isRunning) {
+            const capDict = i18n[currentLang === 'id' ? 'id' : 'en'];
             const btnDel = document.createElement('button');
             btnDel.type = 'button';
             btnDel.className = 'btn btn-danger btn-sm';
-            btnDel.textContent = 'Delete';
+            btnDel.textContent = capDict.capBtnDelete;
             btnDel.onclick = () => deleteCaptureSession(sid);
             tdAct.appendChild(btnDel);
           }
@@ -1995,7 +2096,8 @@
     }
 
     async function deleteCaptureSession(sessionId) {
-      if (!confirm(`Delete capture session ${sessionId} permanently?`)) return;
+      const capDict = i18n[currentLang === 'id' ? 'id' : 'en'];
+      if (!confirm(capDict.capConfirmDelete.replace('{id}', sessionId))) return;
       try {
         const res = await fetch(`/api/capture/sessions/${encodeURIComponent(sessionId)}`, {
           method: 'DELETE',
