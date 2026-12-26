@@ -24,11 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Enforced strict session ID regex, `realpath` containment, symlink rejection, and blocked downloads/deletes on running sessions.
 
 ### Fixed
-- **5 GHz Repeater Frequency Parsing (`mt7663-hotspot`)**:
+- **5 GHz Repeater Frequency Parsing & HT40 Pair Alignment (`mt7663-hotspot`)**:
   - Cast `iw dev wlan0 link` frequency output via `awk '/freq:/ {print int($2)}'` in `start_hotspot` and `auto_fallback_2g`, fixing bash integer comparison errors on newer kernels/iw reporting decimal frequencies (e.g. `5785.0`) that prevented `ap0` MCC channel auto-alignment and caused `hostapd` startup failures.
+  - Corrected 5 GHz HT40 pairing during MCC auto-alignment: `36/44/149/157` now set `[HT40+]` and `40/48/153/161` set `[HT40-]`, eliminating `HT40 channel pair (157, 153) not allowed` failures.
 - **Safe Single-Link Removal (`debian/postrm`)**:
   - Removed live `modprobe -r` / `modprobe` driver reload from `debian/postrm` so `remove`/`purge` never drops active SSH-over-Wi-Fi sessions or interrupts package transactions; pure `wlan0` client mode activates cleanly upon reboot.
-- **Driver Coexistence & Tuning Alignment (`mt7663-driver v1.0.17` & `mt7668-driver v2.0.5`)**:
+- **Driver Coexistence & Tuning Alignment (`mt7663-driver v1.0.17` & `mt7668-driver v2.0.6`)**:
   - Added SDIO device ID `0x7603` alongside `0x7663` in fallback MT7663 hardware detection (`mt7663-hotspot` and `server.py`), keeping MT7668 (`0x7608`, `0x6602`) intact.
   - Clamped `AP_MTU` to a maximum of `1408` in `mt7663-hotspot` before `ip link set`, matching kernel-enforced `max_mtu = 1408` on both drivers.
   - Removed `$AP_IF` from the `RPS`/`XPS` loop in `mt7663-hotspot` (leaving `eth0` only) so `mt7663-irq-tune.sh` and `mt7668-irq-tune.sh` retain `CPU1` isolation (`rps_cpus=8`, `rps_flow_cnt=0`, `xps_cpus` on `CPU2–3`).

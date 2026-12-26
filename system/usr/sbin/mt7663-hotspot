@@ -165,10 +165,16 @@ start_hotspot() {
                 sed -i "s/^channel=.*/channel=${TARGET_CHAN}/" "$HOSTAPD_CONF"
                 if [ "$TARGET_CHAN" -ge 149 ]; then
                     sed -i "s/^vht_oper_centr_freq_seg0_idx=.*/vht_oper_centr_freq_seg0_idx=155/" "$HOSTAPD_CONF"
-                    sed -i "s/^ht_capab=.*/ht_capab=[HT40-]/" "$HOSTAPD_CONF"
+                    case "$TARGET_CHAN" in
+                        149|157) sed -i "s/^ht_capab=.*/ht_capab=[HT40+]/" "$HOSTAPD_CONF" ;;
+                        *)       sed -i "s/^ht_capab=.*/ht_capab=[HT40-]/" "$HOSTAPD_CONF" ;;
+                    esac
                 elif [ "$TARGET_CHAN" -ge 36 ] && [ "$TARGET_CHAN" -le 48 ]; then
                     sed -i "s/^vht_oper_centr_freq_seg0_idx=.*/vht_oper_centr_freq_seg0_idx=42/" "$HOSTAPD_CONF"
-                    sed -i "s/^ht_capab=.*/ht_capab=[HT40+]/" "$HOSTAPD_CONF"
+                    case "$TARGET_CHAN" in
+                        36|44) sed -i "s/^ht_capab=.*/ht_capab=[HT40+]/" "$HOSTAPD_CONF" ;;
+                        *)     sed -i "s/^ht_capab=.*/ht_capab=[HT40-]/" "$HOSTAPD_CONF" ;;
+                    esac
                 fi
             fi
         fi
