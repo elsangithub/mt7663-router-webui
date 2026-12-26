@@ -155,7 +155,7 @@ start_hotspot() {
 
     # Auto-align 5 GHz channel in Repeater Mode to prevent MCC frequency conflict
     if command -v iw >/dev/null 2>&1 && [ -f "$HOSTAPD_CONF" ]; then
-        WLAN_FREQ=$(iw dev wlan0 link 2>/dev/null | awk '/freq:/ {print $2}')
+        WLAN_FREQ=$(iw dev wlan0 link 2>/dev/null | awk '/freq:/ {print int($2)}')
         HAPD_MODE=$(grep -E '^hw_mode=' "$HOSTAPD_CONF" 2>/dev/null | cut -d'=' -f2)
         if [ -n "$WLAN_FREQ" ] && [ "$WLAN_FREQ" -ge 5000 ] && [ "$HAPD_MODE" = "a" ]; then
             TARGET_CHAN=$(( (WLAN_FREQ - 5000) / 5 ))
@@ -298,7 +298,7 @@ auto_fallback_2g() {
     if ! command -v iw >/dev/null 2>&1 || [ ! -f "$HOSTAPD_CONF" ]; then
         return 0
     fi
-    WLAN_FREQ=$(iw dev wlan0 link 2>/dev/null | awk '/freq:/ {print $2}')
+    WLAN_FREQ=$(iw dev wlan0 link 2>/dev/null | awk '/freq:/ {print int($2)}')
     HAPD_MODE=$(grep -E '^hw_mode=' "$HOSTAPD_CONF" 2>/dev/null | cut -d'=' -f2)
     if [ -n "$WLAN_FREQ" ] && [ "$WLAN_FREQ" -ge 5000 ] && [ "$HAPD_MODE" = "a" ]; then
         echo "[WARN] Failover to 5GHz Wi-Fi (wlan0) detected. Auto-switching Hotspot to 2.4GHz (DBDC mode) for stability..."
