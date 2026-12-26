@@ -34,7 +34,7 @@
     nav button:hover:not(.active) { color: white; background: rgba(255,255,255,0.06); }
 
     .header-actions { display: inline-flex; align-items: center; gap: 0.65rem; flex-shrink: 0; }
-    .lang-select { background: #1e293b; border: 1px solid var(--card-border); color: #f1f5f9; height: 40px; width: 145px; max-width: 155px; padding: 0 0.65rem; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; outline: none; transition: border-color 0.2s; white-space: nowrap; flex-shrink: 0; }
+    .lang-select { background: #1e293b; border: 1px solid var(--card-border); color: #f1f5f9; height: 40px; width: 172px; max-width: 180px; padding: 0 0.65rem; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; outline: none; transition: border-color 0.2s; white-space: nowrap; flex-shrink: 0; }
     .lang-select:hover, .lang-select:focus { border-color: var(--primary); }
 
     .logout-btn { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; height: 40px; padding: 0 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.83rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; flex-shrink: 0; transition: all 0.2s; }
@@ -941,6 +941,11 @@
         const langSelect = document.getElementById('lang-select');
         if (langSelect) langSelect.value = currentLang;
 
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (t && t[key] !== undefined) el.textContent = t[key];
+        });
+
         const navOv = document.getElementById('t-nav-ov');
         if (navOv) navOv.innerText = (currentLang === 'en' ? 'Overview' : 'Ringkasan');
         const navHs = document.getElementById('t-nav-hs');
@@ -990,7 +995,8 @@
       document.getElementById('th-upload').innerText = t.thUpload;
       document.getElementById('th-download').innerText = t.thDownload;
       document.getElementById('th-status').innerText = t.thStatus;
-      document.getElementById('td-no-clients').innerText = t.tdNoClients;
+      const tdNoClientsEl = document.getElementById('td-no-clients');
+      if (tdNoClientsEl) tdNoClientsEl.innerText = t.tdNoClients;
 
       const btnRebootEl = document.getElementById('btn-reboot-txt');
       if (btnRebootEl) btnRebootEl.innerText = t.btnRebootTxt || 'Reboot';
@@ -1107,11 +1113,6 @@
 
       const logoutTxt = document.getElementById('txt-logout');
       if (logoutTxt) logoutTxt.innerText = (currentLang === 'en' ? 'Logout' : 'Keluar');
-
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (t && t[key] !== undefined) el.textContent = t[key];
-      });
       } catch (err) {
         console.error("applyLanguage error:", err);
       }
